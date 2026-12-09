@@ -1,0 +1,658 @@
+{
+  "name": "Generar épicas",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ee832c72-732a-4e02-ac96-0c209cdca6dc",
+              "name": "sheetId",
+              "value": "={{ $json.sheetId }}",
+              "type": "string"
+            },
+            {
+              "id": "eb5f37e4-c0f2-4794-ad19-e0bcf840a6b6",
+              "name": "juego",
+              "value": "={{ $json.juego }}",
+              "type": "string"
+            },
+            {
+              "id": "ebeef55b-8661-4392-a5db-0910960b988b",
+              "name": "modoEpicas",
+              "value": "={{ $json.modoEpicas }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "6c3ca4fb-33b0-4233-8610-6b82db8c1276",
+      "name": "Config"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Config').first().json.sheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Épicas",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "69b62f29-0a27-4cdf-8e21-ce67df89210e",
+      "name": "Leer Epicas",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "5462c477-3791-4b05-a3e5-3bb50c271fa5",
+              "leftValue": "={{ $input.all().filter(i => i.json.nombre).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "f36ad236-0460-4385-b984-384c743a9cf6",
+      "name": "¿Hay épicas?"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Config').first().json.sheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Backlog",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        -176
+      ],
+      "id": "19231ae7-5908-4586-bc6a-ae9463a8f04b",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c114d09d-da56-41f2-9617-fcb0c0047677",
+              "leftValue": "={{ $json['Tipo'] }}",
+              "rightValue": "Sin acción",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        -176
+      ],
+      "id": "074b5111-081f-461b-9b0e-6c6f98c106bb",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        -176
+      ],
+      "id": "ecb8ee5b-5ef6-4ca0-acc3-8951307d7dfc",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"epicas\":[{\"nombre\":\"Nombre corto\",\"descripcion\":\"Una frase\"}]}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1760,
+        32
+      ],
+      "id": "cd757380-0c67-4df0-b661-19d5c801bd02",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1520,
+        32
+      ],
+      "id": "5f963eda-aa90-4ba2-9a80-4f1b74d1c2d1",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REEMPLAZAR",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json.data.map(x => ({ id: x['ID reseña'], tipo: x['Tipo'], titulo: x['Título'], feature: x['Feature'] }))) }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Eres un product manager. Recibes el backlog de {{ $('Config').first().json.juego }}, con elementos extraídos de reseñas de jugadores.\nPropón entre 6 y 8 épicas que agrupen los elementos por tema de producto.\nReglas:\n- Nombres cortos (2 a 4 palabras) y una descripción de una frase que diga qué elementos van ahí.\n- Cada elemento debe encajar en alguna épica.\n- No inventes temas que no aparezcan en el backlog.\n- No incluyas una épica \"Otros\": la añade el sistema.\n- Responde solo JSON con la clave epicas.\n- Las épicas no deben solaparse: cada elemento debe encajar claramente en una sola. Separa los problemas técnicos (rendimiento, errores) de los de diseño, contenido o narrativa."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1632,
+        -176
+      ],
+      "id": "ef0e952e-3814-44f3-8f1f-43d0f85bab06",
+      "name": "Proponer épicas"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.epicas",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        -176
+      ],
+      "id": "b5ba50c3-a611-4c91-96b1-7f87f291eddf",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2a3972e6-6f19-4bf8-8bc7-ba9f0b7bd5b6",
+              "name": "nombre",
+              "value": "={{ $json.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "f388646b-28c0-4472-b3ef-93e29684e555",
+              "name": "descripcion",
+              "value": "={{ $json.descripcion }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2224,
+        -176
+      ],
+      "id": "95b859c5-1495-4ebe-b0a4-e16028a86a36",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Config').first().json.sheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Épicas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "descripcion",
+              "displayName": "descripcion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2448,
+        -176
+      ],
+      "id": "68adf04c-5601-4525-80ec-aa630d29b72c",
+      "name": "Guardar épicas",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Config').first().json.sheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Épicas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "nombre": "Otros",
+            "descripcion": "Elementos que no encajan claramente en ninguna otra épica; solo como último recurso"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "descripcion",
+              "displayName": "descripcion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2672,
+        -176
+      ],
+      "id": "b882ede9-aaf1-4875-9ebf-2eee6d9423cf",
+      "name": "Guardar Otros",
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "47fc5115-55d3-4e71-8594-1b1919586f57",
+              "name": "estado",
+              "value": "Épicas generadas por Gemini",
+              "type": "string"
+            },
+            {
+              "id": "21ac579a-0401-4b9e-94ea-7d3c0652f195",
+              "name": "continuar",
+              "value": "={{ $('Config').first().json.modoEpicas === 'Aceptar las de Gemini' }}",
+              "type": "boolean"
+            },
+            {
+              "id": "2f4fd149-7ca7-4fd2-b29e-79b6d4f123e7",
+              "name": "mensaje",
+              "value": "={{ $('Config').first().json.modoEpicas === 'Aceptar las de Gemini' ? 'Épicas generadas y aceptadas; el flujo continúa.' : 'Épicas generadas. Revísalas en la pestaña Épicas y vuelve a lanzar el flujo.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2896,
+        -176
+      ],
+      "id": "17bbbf26-757d-4f9f-bc2b-69c3a15c432d",
+      "name": "Resultado generadas"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3a4ca751-8470-4bb1-9c14-1750154cd073",
+              "name": "estado",
+              "value": "Épicas existentes respetadas",
+              "type": "string"
+            },
+            {
+              "id": "fa522f07-9cce-4efe-8d22-ddc7d2c551a3",
+              "name": "continuar",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "56ec0db3-b401-4886-b2c5-e3aaf62a92ef",
+              "name": "mensaje",
+              "value": "Ya había épicas; no se generó nada",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        96
+      ],
+      "id": "fc7cd09d-989d-4fad-b499-5fb826c2f2f8",
+      "name": "Resultado existentes",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "424e8949-0f85-497c-954a-efa52d2db689",
+      "name": "When Executed by Another Workflow"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Leer Epicas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Epicas": {
+      "main": [
+        [
+          {
+            "node": "¿Hay épicas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay épicas?": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resultado existentes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Proponer épicas",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Proponer épicas",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Proponer épicas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Proponer épicas": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Guardar épicas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar épicas": {
+      "main": [
+        [
+          {
+            "node": "Guardar Otros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar Otros": {
+      "main": [
+        [
+          {
+            "node": "Resultado generadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6d5ca2bc-a7da-402e-9374-6dcb99374ca1",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "MsA2LwKPllOd16gN",
+  "tags": []
+}

@@ -1,0 +1,1629 @@
+{
+  "name": "Entrada única",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Nuevo juego",
+        "formDescription": "Analiza las reseñas de un juego y crea su backlog",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "juego",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "tienda",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Steam"
+                  },
+                  {
+                    "option": "App Store"
+                  },
+                  {
+                    "option": "Google Play"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "appid",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "pais",
+              "placeholder": "es"
+            },
+            {
+              "fieldLabel": "Tratamiento de épicas",
+              "fieldType": "dropdown",
+              "fieldName": "modoEpicas",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Revisar a mano"
+                  },
+                  {
+                    "option": "Aceptar las de Gemini"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Clave de Jira (opcional)",
+              "fieldName": "claveManual"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e2e7b2d2-d0f4-40a2-841f-ad4853caba55",
+      "name": "Nuevo juego"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://itunes.apple.com/' + ($json.pais || 'es') + '/rss/customerreviews/page=' + $json.pagina + '/id=' + $json.appid + '/sortby=mostrecent/json' }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "09bd5ac7-1555-4ee4-9894-43a5b7719174",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "entry",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1936,
+        0
+      ],
+      "id": "8c921000-2963-40df-8be7-680f54de6615",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify({\n  \"ID\": $json.id.label,\n  \"Producto\": $('Nuevo juego').first().json.juego,\n  \"Tienda\": \"App Store\",\n  \"Fecha\": $json.updated.label.slice(0, 10),\n  \"Valoración\": Number($json['im:rating'].label) >= 4 ? \"Positiva\" : (Number($json['im:rating'].label) <= 2 ? \"Negativa\" : \"Neutra\"),\n  \"Idioma\": $('Nuevo juego').first().json.pais || \"es\",\n  \"Región aproximada\": $('Nuevo juego').first().json.pais || \"es\",\n  \"Horas jugadas\": \"\",\n  \"Votos útiles\": Number($json['im:voteSum'].label),\n  \"Comentario\": $json.title.label + \". \" + $json.content.label,\n  \"Enlace\": \"https://apps.apple.com/\" + ($('Nuevo juego').first().json.pais || \"es\") + \"/app/id\" + $('Nuevo juego').first().json.appid,\n  \"Enlace reseña\": \"\"\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        0
+      ],
+      "id": "3d1b68b3-5022-4120-a350-c3203af4fedc",
+      "name": "Columnas App Store"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Datos del juego').first().json.sheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Hoja 1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Producto",
+              "displayName": "Producto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tienda",
+              "displayName": "Tienda",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Valoración",
+              "displayName": "Valoración",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Idioma",
+              "displayName": "Idioma",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Región aproximada",
+              "displayName": "Región aproximada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Horas jugadas",
+              "displayName": "Horas jugadas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Votos útiles",
+              "displayName": "Votos útiles",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Comentario",
+              "displayName": "Comentario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Enlace",
+              "displayName": "Enlace",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Enlace reseña",
+              "displayName": "Enlace reseña",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2464,
+        0
+      ],
+      "id": "20da6186-ffcb-4d47-ace1-e96119e90708",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e8e0abee-a908-4031-a5e1-b66263c38846",
+              "name": "pagina",
+              "value": "={{ [1, 2, 3, 4, 5] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "f328560c-4cea-4e98-ba26-178abbfae9ee",
+      "name": "Páginas"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "pagina",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "4d65b58b-f98b-4381-b75e-e08bb93ada95",
+      "name": "Una por página"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cec9216b-04fd-4d9a-892e-4d736c579d7b",
+              "name": "entry",
+              "value": "={{ [].concat($json.feed.entry || []) }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1792,
+        0
+      ],
+      "id": "9375d060-a55f-4529-b351-f1a762e7246b",
+      "name": "Reseñas de la página"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tienda }}",
+                    "rightValue": "Steam",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "bc950597-2ba2-4c5a-84ad-cbd659183e8e"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Steam"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "ed43c268-cefa-40e7-ab1d-9a533e681d7e",
+                    "leftValue": "={{ $json.tienda }}",
+                    "rightValue": "App Store",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "App Store"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "af3920f0-edef-4c16-9378-c0b7fae55ec2",
+                    "leftValue": "={{ $json.tienda }}",
+                    "rightValue": "Google Play",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Google Play"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        0
+      ],
+      "id": "f71dbdc6-5823-46ff-b131-f5a6b6e43ed5",
+      "name": "Según tienda"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/clearrun~google-play-reviews/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ apps: [$json.appid], countries: [$json.pais || 'es'], language: 'es', maxReviewsPerApp: 20, sortBy: 'newest' }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        192
+      ],
+      "id": "f94d43c0-d007-400a-ad12-43124d824309",
+      "name": "Reseñas Google Play",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "REEMPLAZAR",
+          "name": "Query Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify({\n  \"ID\": $json.reviewId,\n  \"Producto\": $('Nuevo juego').first().json.juego,\n  \"Tienda\": \"Google Play\",\n  \"Fecha\": $json.date.slice(0, 10),\n  \"Valoración\": Number($json.rating) >= 4 ? \"Positiva\" : (Number($json.rating) <= 2 ? \"Negativa\" : \"Neutra\"),\n  \"Idioma\": $json.language,\n  \"Región aproximada\": $json.country,\n  \"Horas jugadas\": \"\",\n  \"Votos útiles\": Number($json.thumbsUp),\n  \"Comentario\": $json.text || \"\",\n  \"Enlace\": \"https://play.google.com/store/apps/details?id=\" + $json.appId,\n  \"Enlace reseña\": \"\"\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        192
+      ],
+      "id": "3fcc7733-4d97-4afa-abdc-7f3ee652d3e4",
+      "name": "Columnas Google Play"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "ID_DE_TU_HOJA_REGISTRO_JUEGOS",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "datos de Juegos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/ID_DE_TU_HOJA_REGISTRO_JUEGOS/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "AppID",
+              "lookupValue": "={{ $('Nuevo juego').first().json.appid }}"
+            },
+            {
+              "lookupColumn": "Tienda",
+              "lookupValue": "={{ $('Nuevo juego').first().json.tienda }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "9633a663-2a4f-48a2-9bd9-0849fcc4f03a",
+      "name": "Buscar juego",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "262a967b-77ed-412c-afab-9e98f1f603b7",
+              "leftValue": "={{ $input.all().filter(i => i.json['ID Sheet']).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        256
+      ],
+      "id": "1797cbcc-6f5b-4c29-a207-74cf4c010bf0",
+      "name": "¿Ya existe?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "158e158a-f085-4c09-9cc0-e83e71a37304",
+              "name": "sheetId",
+              "value": "={{ $input.first().json['ID Sheet'] }}",
+              "type": "string"
+            },
+            {
+              "id": "6fe1c93e-9bef-4b46-b227-8b432c9734a4",
+              "name": "claveJira",
+              "value": "={{ $input.first().json['Clave Jira'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        912,
+        240
+      ],
+      "id": "503961fd-9ef7-4c9e-89e8-d97d0e8841e3",
+      "name": "Datos existentes"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2a16379e-1760-425c-b7e9-5fa6054b2ba4",
+              "name": "juego",
+              "value": "={{ $('Nuevo juego').first().json.juego }}",
+              "type": "string"
+            },
+            {
+              "id": "5c26abc0-8274-4e1d-bd9c-caf1b4828870",
+              "name": "tienda",
+              "value": "={{ $('Nuevo juego').first().json.tienda }}",
+              "type": "string"
+            },
+            {
+              "id": "8021b9c2-c26f-431a-a995-a15bd577e9b0",
+              "name": "appid",
+              "value": "={{ $('Nuevo juego').first().json.appid }}",
+              "type": "string"
+            },
+            {
+              "id": "d3ac4a99-bd89-475f-bb96-fadb9c1b1533",
+              "name": "claveManual",
+              "value": "={{ $('Nuevo juego').first().json.claveManual || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        912,
+        416
+      ],
+      "id": "a0e1595d-bf94-48d8-a8fa-25d5eeda51c5",
+      "name": "Datos para crear"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "DG2EBgQG0ManXf8t",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/DG2EBgQG0ManXf8t",
+          "cachedResultName": "Nuevo Juego"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1136,
+        416
+      ],
+      "id": "0e2fbcfa-afae-4a8c-92ad-8f2b7a3a561b",
+      "name": "Crear juego nuevo"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f9109296-f1d4-4e62-9daa-e9074fd3b572",
+              "name": "sheetId",
+              "value": "={{ $json.sheetId }}",
+              "type": "string"
+            },
+            {
+              "id": "0388a552-2959-4bb0-b481-49e726c6c192",
+              "name": "claveJira",
+              "value": "={{ $json.claveJira }}",
+              "type": "string"
+            },
+            {
+              "id": "87ca695c-ffbc-4a98-a497-86bee926e2a7",
+              "name": "juego",
+              "value": "={{ $('Nuevo juego').first().json.juego }}",
+              "type": "string"
+            },
+            {
+              "id": "561ae515-ecd9-4527-9129-512360858bcb",
+              "name": "tienda",
+              "value": "={{ $('Nuevo juego').first().json.tienda }}",
+              "type": "string"
+            },
+            {
+              "id": "94164f32-048b-4ed3-91a0-b4d244ac8bc1",
+              "name": "appid",
+              "value": "={{ $('Nuevo juego').first().json.appid }}",
+              "type": "string"
+            },
+            {
+              "id": "406dcaa7-9269-4fda-b67c-b8e51d0a0a0d",
+              "name": "pais",
+              "value": "={{ $('Nuevo juego').first().json.pais || 'es' }}",
+              "type": "string"
+            },
+            {
+              "id": "98810ce4-a0c1-4b31-9291-a82970c49711",
+              "name": "modoEpicas",
+              "value": "={{ $('Nuevo juego').first().json.modoEpicas || 'Revisar a mano' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1488,
+        432
+      ],
+      "id": "8a21149e-7adb-4415-b560-0d02ae71f15f",
+      "name": "Datos del juego"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Kzmgyl2y9PX3NpmN",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Kzmgyl2y9PX3NpmN",
+          "cachedResultName": "Steam a comentarios"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1136,
+        -176
+      ],
+      "id": "99b77476-a283-4bed-a7d7-4893890f2333",
+      "name": "Reseñas Steam"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "79df00ff-0f81-412b-80fc-f590734b91a5",
+              "name": "sheetId",
+              "value": "={{ $('Datos del juego').first().json.sheetId }}",
+              "type": "string"
+            },
+            {
+              "id": "39e68175-bbdf-4126-812b-f6da1370f372",
+              "name": "claveJira",
+              "value": "={{ $('Datos del juego').first().json.claveJira }}",
+              "type": "string"
+            },
+            {
+              "id": "d6aa2b8b-fc0b-4070-ab9e-4a42d4411489",
+              "name": "juego",
+              "value": "={{ $('Datos del juego').first().json.juego }}",
+              "type": "string"
+            },
+            {
+              "id": "91b772c2-f4a2-4f93-91aa-e486e35430fb",
+              "name": "modoEpicas",
+              "value": "={{ $('Datos del juego').first().json.modoEpicas }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2784,
+        -176
+      ],
+      "id": "9febee63-5bcc-4fe9-8bc1-10beb8b2d13b",
+      "name": "Datos para análisis",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ifVteYSQfDE68BxV",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ifVteYSQfDE68BxV",
+          "cachedResultName": "Reseñas a backlog"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        3008,
+        -176
+      ],
+      "id": "372893e9-61d9-48ed-9199-003bf640c7e7",
+      "name": "Analizar reseñas",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1f68479-161e-48ab-9cf4-9692485ef178",
+              "name": "sheetId",
+              "value": "={{ $('Datos para análisis').first().json.sheetId }}",
+              "type": "string"
+            },
+            {
+              "id": "88b3caa0-b34e-413c-b1f6-1a21ca15496f",
+              "name": "claveJira",
+              "value": "={{ $('Datos para análisis').first().json.claveJira }}",
+              "type": "string"
+            },
+            {
+              "id": "028da234-2551-4a5a-bd9a-2001651fafd0",
+              "name": "juego",
+              "value": "={{ $('Datos para análisis').first().json.juego }}",
+              "type": "string"
+            },
+            {
+              "id": "1306f4ff-c472-47e9-8aeb-504483993e85",
+              "name": "modoEpicas",
+              "value": "={{ $('Datos para análisis').first().json.modoEpicas }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3232,
+        -176
+      ],
+      "id": "af83e047-771c-4508-b81b-dd27fbe8f674",
+      "name": "Datos para épica",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "MsA2LwKPllOd16gN",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MsA2LwKPllOd16gN",
+          "cachedResultName": "Generar épicas"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        3456,
+        -176
+      ],
+      "id": "d44319dd-3da8-4bae-9be5-47c1b357e3ae",
+      "name": "Épicas"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "18bee483-19e3-47f1-9f50-771390faa807",
+              "leftValue": "={{ $json.continuar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3680,
+        -176
+      ],
+      "id": "5406faa2-0c67-49d7-9927-5b915a4c1cc7",
+      "name": "¿Continuar?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "96fdb1b8-af48-4c6c-aabb-497c6cba1d77",
+              "name": "mensaje",
+              "value": "={{ $json.mensaje }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3904,
+        -80
+      ],
+      "id": "ef32c0d2-82a6-47f4-8563-99c5984b899e",
+      "name": "Revisar épicas"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "83269638-900b-4644-be4b-6b659d17323f",
+              "name": "sheetId",
+              "value": "={{ $('Datos para análisis').first().json.sheetId }}",
+              "type": "string"
+            },
+            {
+              "id": "ddb1ffaa-4561-4143-ac91-f5a5a780c377",
+              "name": "claveJira",
+              "value": "={{ $('Datos para análisis').first().json.claveJira }}",
+              "type": "string"
+            },
+            {
+              "id": "e9764669-f207-452d-9c4e-b33c4f3a06f6",
+              "name": "juego",
+              "value": "={{ $('Datos para análisis').first().json.juego }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3904,
+        -272
+      ],
+      "id": "a43ce323-2321-4647-ac7b-51b445542030",
+      "name": "Datos para roadmap",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "8ZVWFJ3LHifiYJeQ",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/8ZVWFJ3LHifiYJeQ",
+          "cachedResultName": "Backlog a roadmap"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4128,
+        -272
+      ],
+      "id": "e00ac7b4-861b-4a12-ba7f-a8459bd4a74f",
+      "name": "Roadmap"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b5c158f2-4879-45c5-9e56-0488e8f95b87",
+              "name": "sheetId",
+              "value": "={{ $('Datos para análisis').first().json.sheetId }}",
+              "type": "string"
+            },
+            {
+              "id": "1b4d9f09-2693-4225-bb05-eab0e5d8e1d9",
+              "name": "claveJira",
+              "value": "={{ $('Datos para análisis').first().json.claveJira }}",
+              "type": "string"
+            },
+            {
+              "id": "599b9979-6de1-4b93-b7f1-a2f36c837f17",
+              "name": "juego",
+              "value": "={{ $('Datos para análisis').first().json.juego }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4352,
+        -272
+      ],
+      "id": "22840342-ce24-42d6-af7d-3b0ce1a8325d",
+      "name": "Datos para Jira",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "PawuUJmxLRHkfb65",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/PawuUJmxLRHkfb65",
+          "cachedResultName": "Roadmap a Jira"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4576,
+        -272
+      ],
+      "id": "559fc0cf-1df8-49a2-bfd5-87a65e606018",
+      "name": "Épicas a Jira",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2e717028-b4b8-45ac-96c7-73828e9329e0",
+              "name": "sheetId",
+              "value": "={{ $('Datos para análisis').first().json.sheetId }}",
+              "type": "string"
+            },
+            {
+              "id": "9594db4d-567d-4adc-8ef9-695e9baac409",
+              "name": "claveJira",
+              "value": "={{ $('Datos para análisis').first().json.claveJira }}",
+              "type": "string"
+            },
+            {
+              "id": "c0870032-58b0-4d1b-97d7-7cc54199923d",
+              "name": "juego",
+              "value": "={{ $('Datos para análisis').first().json.juego }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4800,
+        -272
+      ],
+      "id": "5f71b848-777b-4163-b2fe-69879f469d92",
+      "name": "Datos para historias",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "pSpYpC4Y3DtX3hHw",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/pSpYpC4Y3DtX3hHw",
+          "cachedResultName": "Historias a Jira"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        5024,
+        -272
+      ],
+      "id": "7028efad-0e2c-48b8-aed4-a40db2359d41",
+      "name": "Historias"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1b0c58b1-1460-4cfb-a6b9-8cef8095bec0",
+              "leftValue": "={{ $json.reviewId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1792,
+        192
+      ],
+      "id": "96520db8-8ba6-474a-b34f-e8c0aa69d4c2",
+      "name": "Solo reseñas con ID"
+    },
+    {
+      "parameters": {
+        "url": "={{ (() => { const t = String($('Nuevo juego').first().json.tienda).toLowerCase(); const id = encodeURIComponent(String($('Nuevo juego').first().json.appid).trim()); const pais = $('Nuevo juego').first().json.pais || 'es'; if (t.includes('steam')) return 'https://store.steampowered.com/api/appdetails?appids=' + id; if (t.includes('app')) return 'https://itunes.apple.com/lookup?id=' + id + '&country=' + pais; return 'https://play.google.com/store/apps/details?id=' + id + '&hl=en'; })() }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        432,
+        416
+      ],
+      "id": "41efff8d-8726-43da-b5c6-ebb670cf66a0",
+      "name": "Validar app"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c45543bb-a5c5-43b4-8aec-b5084a7e8441",
+              "leftValue": "={{ (() => { const t = String($('Nuevo juego').first().json.tienda).toLowerCase(); const r = $json; let b = r.data ?? r.body; if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) {} } const raw = typeof b === 'string' ? b : JSON.stringify(b || {}); if (t.includes('steam')) return raw.includes('\"success\":true'); if (t.includes('app')) return raw.includes('\"trackId\"'); return r.statusCode === 200; })() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        640,
+        432
+      ],
+      "id": "cde1b952-c3a7-41d1-a54c-eb1f89ee9483",
+      "name": "¿App válida?"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'No encontré la app con AppID ' + $('Nuevo juego').first().json.appid + ' en ' + $('Nuevo juego').first().json.tienda + '. Revisa el AppID (y el país si es App Store o Google Play) y vuelve a lanzar el formulario.' }}"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        720,
+        672
+      ],
+      "id": "c402e4e1-b347-427e-b0ab-4fcc2a3da95b",
+      "name": "App no encontrada"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Nuevo juego": {
+      "main": [
+        [
+          {
+            "node": "Buscar juego",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Reseñas de la página",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Columnas App Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Columnas App Store": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Páginas": {
+      "main": [
+        [
+          {
+            "node": "Una por página",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Una por página": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reseñas de la página": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Según tienda": {
+      "main": [
+        [
+          {
+            "node": "Reseñas Steam",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Páginas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reseñas Google Play",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reseñas Google Play": {
+      "main": [
+        [
+          {
+            "node": "Solo reseñas con ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Columnas Google Play": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar juego": {
+      "main": [
+        [
+          {
+            "node": "¿Ya existe?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ya existe?": {
+      "main": [
+        [
+          {
+            "node": "Datos existentes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validar app",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos para crear": {
+      "main": [
+        [
+          {
+            "node": "Crear juego nuevo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear juego nuevo": {
+      "main": [
+        [
+          {
+            "node": "Datos del juego",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos existentes": {
+      "main": [
+        [
+          {
+            "node": "Datos del juego",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos del juego": {
+      "main": [
+        [
+          {
+            "node": "Según tienda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Datos para análisis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reseñas Steam": {
+      "main": [
+        [
+          {
+            "node": "Datos para análisis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos para análisis": {
+      "main": [
+        [
+          {
+            "node": "Analizar reseñas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analizar reseñas": {
+      "main": [
+        [
+          {
+            "node": "Datos para épica",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos para épica": {
+      "main": [
+        [
+          {
+            "node": "Épicas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Épicas": {
+      "main": [
+        [
+          {
+            "node": "¿Continuar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Continuar?": {
+      "main": [
+        [
+          {
+            "node": "Datos para roadmap",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Revisar épicas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos para roadmap": {
+      "main": [
+        [
+          {
+            "node": "Roadmap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Roadmap": {
+      "main": [
+        [
+          {
+            "node": "Datos para Jira",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos para Jira": {
+      "main": [
+        [
+          {
+            "node": "Épicas a Jira",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Épicas a Jira": {
+      "main": [
+        [
+          {
+            "node": "Datos para historias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos para historias": {
+      "main": [
+        [
+          {
+            "node": "Historias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solo reseñas con ID": {
+      "main": [
+        [
+          {
+            "node": "Columnas Google Play",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar app": {
+      "main": [
+        [
+          {
+            "node": "¿App válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿App válida?": {
+      "main": [
+        [
+          {
+            "node": "Datos para crear",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "App no encontrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "344767d3-2aaa-40dd-a39a-d5f4844ab3db",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "GcWL1tN98djzsGeA",
+  "tags": []
+}

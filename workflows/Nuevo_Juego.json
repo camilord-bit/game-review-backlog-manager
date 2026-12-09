@@ -1,0 +1,444 @@
+{
+  "name": "Nuevo Juego",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "20392bad-26d2-4239-be91-eae02bfc770d",
+              "name": "juego",
+              "value": "={{ $json.juego }}",
+              "type": "string"
+            },
+            {
+              "id": "afdd62e7-6aee-4435-9241-63474083c74a",
+              "name": "tienda",
+              "value": "={{ $json.tienda }}",
+              "type": "string"
+            },
+            {
+              "id": "02f125a1-d192-4890-b5df-1d2d17c2d968",
+              "name": "appid",
+              "value": "={{ $json.appid }}",
+              "type": "string"
+            },
+            {
+              "id": "2437832d-9071-472b-809b-e64d17083515",
+              "name": "claveManual",
+              "value": "={{ $json.claveManual || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b96ecd6f-e560-4c25-bce9-d0174ab127d5",
+      "name": "Datos del juego"
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "value": "ID_DE_TU_HOJA_PLANTILLA",
+          "mode": "id"
+        },
+        "name": "={{ 'Backlog - ' + $('Datos del juego').first().json.juego }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        656,
+        208
+      ],
+      "id": "a1cd7ebd-5920-4bd1-aba0-b43662a7a446",
+      "name": "Copy file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "ID_DE_TU_HOJA_REGISTRO_JUEGOS",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/ID_DE_TU_HOJA_REGISTRO_JUEGOS/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Juego": "={{ $('Datos del juego').first().json.juego }}",
+            "Tienda": "={{ $('Datos del juego').first().json.tienda }}",
+            "AppID": "={{ $('Datos del juego').first().json.appid }}",
+            "ID Sheet": "={{ $('Copy file').first().json.id }}",
+            "Estado": "Activo",
+            "Clave Jira": "={{ $('Clave').first().json.clave }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Juego",
+              "displayName": "Juego",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tienda",
+              "displayName": "Tienda",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AppID",
+              "displayName": "AppID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ID Sheet",
+              "displayName": "ID Sheet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Clave Jira",
+              "displayName": "Clave Jira",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        864,
+        208
+      ],
+      "id": "b6f238cd-d295-4e47-a73b-e99d24e25d4d",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1df0f8ab-0e1a-46fe-8b07-63c3c99a8b12",
+              "name": "clave",
+              "value": "={{ (() => { const manual = String($json.claveManual || '').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10); if (manual.length >= 2 && /^[A-Z]/.test(manual)) return manual; const palabras = $json.juego.replace(/[^A-Za-z ]/g,'').split(' ').filter(w => w); let c = palabras.map(w => w[0]).join('').toUpperCase(); if (c.length < 2) c = palabras.join('').toUpperCase().slice(0,4); return c.slice(0,10); })() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        336,
+        208
+      ],
+      "id": "a4b21b1f-919f-4d12-9853-ed21baff0869",
+      "name": "Clave"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://TU-SITIO.atlassian.net/rest/api/3/project",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "jiraSoftwareCloudApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ key: $('Clave').first().json.clave, name: $('Datos del juego').first().json.juego, projectTypeKey: 'software', projectTemplateKey: 'com.pyxis.greenhopper.jira:gh-simplified-agility-scrum', leadAccountId: 'TU_ACCOUNT_ID_DE_JIRA', assigneeType: 'PROJECT_LEAD' }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        208
+      ],
+      "id": "ca1762fe-dc10-471d-8f36-aee8f7503f24",
+      "name": "Crear proyecto",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "REEMPLAZAR",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4b092a59-2434-4d57-bbc8-85b9bea16fd5",
+              "name": "version",
+              "value": "[\"v1.1\",\"v1.2\",\"v2.0\"]",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1008,
+        208
+      ],
+      "id": "8d221eb9-2741-4ffd-bb0c-67a31f393e5a",
+      "name": "Versiones"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "version",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1232,
+        208
+      ],
+      "id": "a17a5288-a31a-431d-9a60-403191cb445d",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://TU-SITIO.atlassian.net/rest/api/3/version",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "jiraSoftwareCloudApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $json.version, projectId: Number($('Crear proyecto').first().json.id) }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1424,
+        208
+      ],
+      "id": "90454185-02a7-46cc-b6a8-96a67b77cf9a",
+      "name": "Crear versión",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "REEMPLAZAR",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "bf342aec-37ac-4cb2-95fa-84fc5d37a9a1",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "23460523-5744-4acd-9ef6-0c44e00b7df9",
+              "name": "sheetId",
+              "value": "={{ $('Copy file').first().json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "d00cd1a6-7985-48f6-8950-3c44d7f44848",
+              "name": "claveJira",
+              "value": "={{ $('Clave').first().json.clave }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1648,
+        208
+      ],
+      "id": "716c5aff-b906-47d3-8ed2-9bba5f7efaab",
+      "name": "Resultado",
+      "executeOnce": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Datos del juego": {
+      "main": [
+        [
+          {
+            "node": "Clave",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy file": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clave": {
+      "main": [
+        [
+          {
+            "node": "Crear proyecto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear proyecto": {
+      "main": [
+        [
+          {
+            "node": "Copy file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Versiones": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Versiones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Crear versión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Datos del juego",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear versión": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "48aec2c4-d7c2-4532-8b2d-98e88c3ef3d8",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "DG2EBgQG0ManXf8t",
+  "tags": []
+}

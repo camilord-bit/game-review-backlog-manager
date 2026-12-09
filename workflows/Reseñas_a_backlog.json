@@ -1,0 +1,589 @@
+{
+  "name": "Reseñas a backlog",
+  "nodes": [
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Config').first().json.sheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Hoja 1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        0
+      ],
+      "id": "ef46f96b-1c5d-4a7f-94c9-e4c1272d123f",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "maxItems": "={{ $('Config').first().json.maxResenas }}"
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "27de2a1b-20b5-479c-970c-46bb8d009164",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Reseña de un jugador (idioma: {{ $json['Idioma'] }}, región: {{ $json['Región aproximada'] || 'sin dato' }}, valoración: {{ $json['Valoración'] }}, horas jugadas: {{ $json['Horas jugadas'] }}, votos útiles: {{ $json['Votos útiles'] }}):\n\n{{ $json['Comentario'] }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Eres un product manager que convierte reseñas de jugadores en elementos de backlog. Recibes UNA reseña, en cualquier idioma. Respondes siempre en español.  Reglas: - Basa todo en lo que dice la reseña. No inventes funciones, datos ni causas que no aparezcan en ella. - Si la reseña tiene varios puntos, elige el más concreto y verificable (algo que se pueda arreglar o cambiar) como elemento. - tipo: \"Bug\" (algo falla o contradice lo esperado, incluidos errores de continuidad o de texto), \"Mejora\" (algo existente debe ser mejor, incluidas críticas concretas a combate, controles, historia, guion o contenido), \"Función nueva\" (piden algo que no existe) o \"Sin acción\" (solo elogio, insulto, broma, o ninguna crítica concreta). - \"Sin acción\" solo si NO hay ningún problema concreto. Una crítica larga con detalles concretos nunca es \"Sin acción\". - Si el tipo es \"Sin acción\", escribe \"No aplica\" en historia_usuario, criterios_aceptacion y feature. El titulo siempre lleva texto: resume la reseña en pocas palabras. - titulo: máximo 10 palabras, concreto. - historia_usuario: con el formato \"Como [tipo de jugador], quiero [...] para [...]\". - criterios_aceptacion: 2 o 3 criterios que alguien pueda comprobar con un sí o un no tras probar el juego, en una sola cadena separados por \" | \". Si la reseña es vaga, formula un criterio observable, sin inventar cifras. - feature: nombre corto y reutilizable de la épica (por ejemplo \"Combate y controles\", \"Historia y guion\", \"Rendimiento\", \"Traducción\", \"Tienda y precio\"). - tema_regional: \"Sí (motivo)\" solo si la reseña menciona traducción o doblaje a otro idioma, precio regional, servidores o latencia, o pagos y cuenta. La calidad del guion en el idioma original NO es tema regional. Si no, escribe exactamente \"No\", sin paréntesis. - Responde solo con el objeto JSON. Todas las claves van entre comillas dobles y se llaman exactamente: tipo, titulo, historia_usuario, criterios_aceptacion, feature, tema_regional. - Escribe todo en español. Traduce cualquier término del idioma original; nunca copies palabras en otros alfabetos o idiomas (salvo nombres propios del juego).\n- Si la reseña solo elogia o describe una preferencia sin criticar ni pedir nada, el tipo es \"Sin acción\". No conviertas un elogio en una mejora.\n- No inventes cifras ni porcentajes: usa solo los que aparezcan en la reseña."
+            }
+          ]
+        },
+        "batching": {
+          "batchSize": 1,
+          "delayBetweenBatches": 5000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1792,
+        0
+      ],
+      "id": "6ef40b85-8a85-4e7c-be32-1213bff12148",
+      "name": "Basic LLM Chain",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1728,
+        208
+      ],
+      "id": "20bbab8b-56a2-4065-a976-83e6d361eb31",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REEMPLAZAR",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"tipo\": \"Bug\",\n  \"titulo\": \"El juego se cierra al abrir el mapa\",\n  \"historia_usuario\": \"Como jugador, quiero que el juego no se cierre al abrir el mapa para poder avanzar\",\n  \"criterios_aceptacion\": \"El mapa se abre sin cerrar el juego | Funciona en 5 intentos seguidos\",\n  \"feature\": \"Estabilidad\",\n  \"tema_regional\": \"No\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1920,
+        208
+      ],
+      "id": "e969d55e-9684-48e3-9c65-3fb46ff36865",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ID reseña\": {{ JSON.stringify($('Limit').item.json['ID']) }},\n  \"Tipo\": {{ JSON.stringify($json.output.tipo) }},\n  \"Título\": {{ JSON.stringify($json.output.titulo) }},\n  \"Historia de usuario\": {{ JSON.stringify($json.output.historia_usuario) }},\n  \"Criterios de aceptación\": {{ JSON.stringify($json.output.criterios_aceptacion) }},\n  \"Feature\": {{ JSON.stringify($json.output.feature) }},\n  \"Tema regional\": {{ JSON.stringify($json.output.tema_regional) }},\n  \"Idioma\": {{ JSON.stringify($('Limit').item.json['Idioma']) }},\n  \"Región aproximada\": {{ JSON.stringify($('Limit').item.json['Región aproximada'] || '') }},\n  \"Votos útiles\": {{ Number($('Limit').item.json['Votos útiles']) || 0 }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2160,
+        0
+      ],
+      "id": "f06b0cc8-0f23-4292-a346-c3ea31cc34be",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Config').first().json.sheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Backlog",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ID reseña"
+          ],
+          "schema": [
+            {
+              "id": "ID reseña",
+              "displayName": "ID reseña",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tipo",
+              "displayName": "Tipo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Título",
+              "displayName": "Título",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Historia de usuario",
+              "displayName": "Historia de usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Criterios de aceptación",
+              "displayName": "Criterios de aceptación",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Feature",
+              "displayName": "Feature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tema regional",
+              "displayName": "Tema regional",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Idioma",
+              "displayName": "Idioma",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Región aproximada",
+              "displayName": "Región aproximada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Votos útiles",
+              "displayName": "Votos útiles",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2592,
+        0
+      ],
+      "id": "a296768e-b947-409d-99ba-f8abd09beda4",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ab49087b-b54c-445c-a558-1eeef1814431",
+              "leftValue": "={{ $json['Tipo'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        2384,
+        0
+      ],
+      "id": "f8e0585a-f3ae-45c3-a512-a6beb275a99d",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7873e24c-6ab7-485b-b038-ec7c343258fe",
+              "name": "sheetId",
+              "value": "={{ $json.sheetId }}",
+              "type": "string"
+            },
+            {
+              "id": "cfc7d517-0760-45ad-85b9-2335c60d7992",
+              "name": "maxResenas",
+              "value": 40,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "c7ea7b83-ffe1-4343-beac-627c2afa2fe7",
+      "name": "Config"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Config').first().json.sheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Backlog",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "05947288-514b-4654-b5e9-492924a89b16",
+      "name": "Leer Backlog",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "071f0377-b1bd-46d2-8a48-0fa0eec1f12c",
+      "name": "Aggregate Backlog"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6bc9925b-ed26-47ec-906e-3b04f7a25fe8",
+              "leftValue": "={{ !$('Aggregate Backlog').first().json.data.map(x => String(x['ID reseña'])).includes(String($json['ID'])) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "2d6abac5-76c1-4e7d-9b6c-be328caff048",
+      "name": "Filter1"
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "Votos útiles",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "c8b33c2b-ca8e-4765-8819-a8716a6494c1",
+      "name": "Sort"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        32,
+        0
+      ],
+      "id": "fb5a5eab-12a7-4391-9a5a-d5734df3c187",
+      "name": "When Executed by Another Workflow"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Leer Backlog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Backlog": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Backlog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Backlog": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter1": {
+      "main": [
+        [
+          {
+            "node": "Sort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ec485a8e-2489-4287-8013-d8fc4eee3a34",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "ifVteYSQfDE68BxV",
+  "tags": []
+}

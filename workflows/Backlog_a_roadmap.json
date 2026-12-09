@@ -1,0 +1,706 @@
+{
+  "name": "Backlog a roadmap",
+  "nodes": [
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Config').first().json.sheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Backlog",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        0
+      ],
+      "id": "15fa6daf-aedf-4af4-bfe9-080a37d508cc",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c114d09d-da56-41f2-9617-fcb0c0047677",
+              "leftValue": "={{ $json['Tipo'] }}",
+              "rightValue": "Sin acción",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "265ca46f-4e58-467c-b377-ab7cfb84a51d",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "b943ac61-1890-47f4-8d86-ae54d9453592",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Elementos de backlog (formato: ID | título | feature | tipo):\n\n{{ $json.data.map(x => x['ID reseña'] + ' | ' + x['Título'] + ' | ' + x['Feature'] + ' | ' + x['Tipo']).join('\\n') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Eres un product manager que clasifica elementos de backlog en épicas.\nÉpicas disponibles (identifícalas solo por su número):\n{{ $('Aggregate Epicas').first().json.data.map((e, i) => (i + 1) + '. ' + e.nombre + ': ' + e.descripcion).join('\\n') }}\nReglas:\n- Cada ID va en exactamente una épica; no omitas ni inventes IDs.\n- numero: el número entero de la épica de la lista. No escribas nombres ni descripciones.\n- Si no está claro, usa la épica más cercana. Si la lista incluye \"Otros\", úsala solo como último recurso.\n- Si dos elementos tratan el mismo problema concreto, van en la misma épica.\n- No incluyas épicas sin elementos.\n- Responde solo JSON con las claves epicas, numero, ids."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "0d31bf73-adcb-4b51-a80c-c5e690c84040",
+      "name": "Basic LLM Chain",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"epicas\": [\n    { \"numero\": 1, \"ids\": [\"id-ejemplo-1\", \"id-ejemplo-2\"] },\n    { \"numero\": 3, \"ids\": [\"id-ejemplo-3\"] }\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1696,
+        208
+      ],
+      "id": "5c38bbfb-acde-4763-9dbd-abcd70602e74",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1456,
+        208
+      ],
+      "id": "d932611c-f608-4266-a727-9c776b475d31",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REEMPLAZAR",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.epicas",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1936,
+        0
+      ],
+      "id": "6957b2ab-0f25-413a-a5fd-7ce73212aa00",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"Épica\": {{ JSON.stringify($('Aggregate Epicas').first().json.data[Number($json.numero) - 1]?.nombre || 'SIN ÉPICA') }},\n  \"Descripción\": {{ JSON.stringify($('Aggregate Epicas').first().json.data[Number($json.numero) - 1]?.descripcion || '') }},\n  \"Reseñas\": {{ $json.ids.length }},\n  \"Votos útiles\": {{ $('Aggregate').first().json.data.filter(x => $json.ids.map(String).includes(String(x['ID reseña']))).reduce((a, x) => a + (Number(x['Votos útiles']) || 0), 0) }},\n  \"Bugs\": {{ $('Aggregate').first().json.data.filter(x => $json.ids.map(String).includes(String(x['ID reseña'])) && x['Tipo'] === 'Bug').length }},\n  \"IDs\": {{ JSON.stringify($json.ids.join(', ')) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2160,
+        0
+      ],
+      "id": "2b38b95f-598e-41be-be2b-1e5e3d99724e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2384,
+        0
+      ],
+      "id": "e53f3af5-2136-426a-b75c-98ed4a404a4c",
+      "name": "Aggregate1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Épicas (formato: nombre | descripción | reseñas | votos útiles | bugs):\n\n{{ $json.data.map(x => x['Épica'] + ' | ' + x['Descripción'] + ' | ' + x['Reseñas'] + ' | ' + x['Votos útiles'] + ' | ' + x['Bugs']).join('\\n') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Eres un product manager que prioriza un roadmap a partir de épicas construidas con reseñas de jugadores.\nPara cada épica asigna:\n- impacto (entero de 1 a 5): cuánto mejora la experiencia o reduce el abandono, según votos útiles, número de reseñas y bugs.\n- esfuerzo (entero de 1 a 5): trabajo estimado de desarrollo (1 = ajuste pequeño, 5 = rediseño grande).\n- version: debe ser coherente con el esfuerzo. Esfuerzo 1 o 2 = \"v1.1\"; esfuerzo 3 = \"v1.2\"; esfuerzo 4 o 5 = \"v2.0\".\n- razon: una frase en español que explique impacto, esfuerzo y versión.\n- entrega_rapida: si la épica tiene esfuerzo 3 o más pero una parte se puede entregar rápido en v1.1, descríbela en una frase; si no, escribe exactamente \"Ninguna\".\nReglas:\n- Incluye todas las épicas, con el nombre exacto que recibiste.\n- No inventes datos: usa solo lo que recibes.\n- Responde solo JSON con las claves exactas prioridades, epica, impacto, esfuerzo, version, razon, entrega_rapida."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2544,
+        -16
+      ],
+      "id": "74062f8f-0300-4563-abdf-9d42103f45c2",
+      "name": "Basic LLM Chain1",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2480,
+        192
+      ],
+      "id": "aa293702-ee1d-4d2a-b849-9c332322829f",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REEMPLAZAR",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"prioridades\":[{\"epica\":\"Combate y Controles\",\"impacto\":4,\"esfuerzo\":3,\"version\":\"v1.2\",\"razon\":\"Muchos votos y reseñas, esfuerzo medio.\",\"entrega_rapida\":\"Permitir reasignar teclas\"}]}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2672,
+        192
+      ],
+      "id": "f116defe-a769-47c5-8b03-dc467a95005e",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.prioridades",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        2912,
+        -16
+      ],
+      "id": "6a2b8dd7-2211-4a52-ac99-8c1d3a05f9c7",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"Épica\": {{ JSON.stringify($json.epica) }},\n\"IDs\": {{ JSON.stringify([].concat($('Aggregate1').first().json.data.find(x => x['Épica'] === $json.epica)?.['IDs'] ?? []).join(', ')) }},\n  \"Reseñas\": {{ $('Aggregate1').first().json.data.find(x => x['Épica'] === $json.epica)?.['Reseñas'] ?? 0 }},\n  \"Votos útiles\": {{ $('Aggregate1').first().json.data.find(x => x['Épica'] === $json.epica)?.['Votos útiles'] ?? 0 }},\n  \"Impacto\": {{ Number($json.impacto) }},\n  \"Esfuerzo\": {{ Number($json.esfuerzo) }},\n  \"Puntuación\": {{ Math.round((Number($('Aggregate1').first().json.data.find(x => x['Épica'] === $json.epica)?.['Votos útiles'] ?? 0) + Number($('Aggregate1').first().json.data.find(x => x['Épica'] === $json.epica)?.['Reseñas'] ?? 0)) * Number($json.impacto) / Number($json.esfuerzo) * 10) / 10 }},\n  \"Versión\": {{ JSON.stringify($json.version) }},\n  \"Entrega rápida\": {{ JSON.stringify($json.entrega_rapida) }},\n  \"Razón\": {{ JSON.stringify($json.razon) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3136,
+        -16
+      ],
+      "id": "61d358b5-452f-4d4a-8f1e-ce033fced236",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Config').first().json.sheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Roadmap",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Épica"
+          ],
+          "schema": [
+            {
+              "id": "Épica",
+              "displayName": "Épica",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reseñas",
+              "displayName": "Reseñas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Votos útiles",
+              "displayName": "Votos útiles",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Impacto",
+              "displayName": "Impacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Esfuerzo",
+              "displayName": "Esfuerzo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Puntuación",
+              "displayName": "Puntuación",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Versión",
+              "displayName": "Versión",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Razón",
+              "displayName": "Razón",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Entrega rápida",
+              "displayName": "Entrega rápida",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "IDs",
+              "displayName": "IDs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Clave Jira",
+              "displayName": "Clave Jira",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3360,
+        -16
+      ],
+      "id": "f9a78d23-8244-4900-bdca-912fc69aaf49",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Config').first().json.sheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Épicas",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "73b5656a-6fc5-4b23-96cb-e66b8878f429",
+      "name": "Leer Epicas",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "46ba3913-87dc-46a0-850e-7a9f966d49cc",
+      "name": "Aggregate Epicas"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b9d9e865-8034-49fb-93bb-49e8acb10cc6",
+              "name": "sheetId",
+              "value": "={{ $json.sheetId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "2b98915b-871c-41b0-9a7d-79d8e6ef8892",
+      "name": "Config"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        16,
+        0
+      ],
+      "id": "8b436408-9abd-4759-a903-273bac27e986",
+      "name": "When Executed by Another Workflow"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate1": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Epicas": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Epicas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Epicas": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Leer Epicas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "db5362ed-e447-4fc8-a2cb-a8504cc2ade1",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "8ZVWFJ3LHifiYJeQ",
+  "tags": []
+}
